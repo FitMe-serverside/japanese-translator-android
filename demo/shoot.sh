@@ -14,9 +14,9 @@ while IFS= read -r line; do
   [ -z "$line" ] && continue
   n=$((n+1))
   b=$(printf '%s' "$line" | base64 -w0)
-  adb shell am force-stop $PKG
-  adb shell am start -n $PKG/com.goodmakers.jptranslator.MainActivity --es demo "$b"
+  adb shell am force-stop $PKG < /dev/null
+  adb shell am start -n $PKG/com.goodmakers.jptranslator.MainActivity --es demo "$b" < /dev/null
   sleep 8
-  adb exec-out screencap -p > shots/s$n.png
+  adb exec-out screencap -p < /dev/null > shots/s$n.png
 done < demo/scenes.jsonl
 ls -la shots
