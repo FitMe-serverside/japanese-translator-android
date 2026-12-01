@@ -11,9 +11,13 @@ import com.google.mlkit.nl.translate.TranslatorOptions
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.japanese.JapaneseTextRecognizerOptions
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
 import java.util.Locale
 
 enum class Lang(val tag: String, val locale: Locale) {
@@ -23,9 +27,13 @@ enum class Lang(val tag: String, val locale: Locale) {
     val other get() = if (this == KO) JA else KO
 }
 
-/** On-device translation, Japanese OCR and speech output. Nothing is sent to an AI server. */
+/**
+ * Translation: Gemini 3.1 Flash-Lite through the app's own server first (natural results, tiny cost),
+ * then the free on-device model when offline or the server fails. Japanese OCR and speech stay on the phone.
+ */
 class Engine(context: Context) {
     private val app = context.applicationContext
+    private val cache = app.getSharedPreferences("translations", Context.MODE_PRIVATE)
     private val translators = mutableMapOf<Lang, Translator>()
     private val ocr = TextRecognition.getClient(JapaneseTextRecognizerOptions.Builder().build())
     private var ttsReady = false
@@ -37,11 +45,44 @@ class Engine(context: Context) {
         )
     }
 
-    /** Downloads the free language model the first time (needs internet once), then works offline. */
-    suspend fun translate(text: String, from: Lang): String {
+    /** Repeated phrases come from the phone's cache, so they cost nothing. */
+    suspend fun translate(text: String, from: Lang, photo: Boolean = false): String {
+        val input = text.trim()
+        val key = (if (photo) "p:" else "t:") + from.name + ":" + input
+        cache.getString(key, null)?.let { return it }
+        val ai = withContext(Dispatchers.IO) { runCatching { askAi(input, from, photo) }.getOrNull() }
+        if (!ai.isNullOrBlank()) {
+            if (cache.all.size > 300) cache.edit().clear().apply()
+            cache.edit().putString(key, ai).apply()
+            return ai
+        }
+        return offline(input, from)
+    }
+
+    private fun askAi(text: String, from: Lang, photo: Boolean): String? {
+        val conn = URL(API_URL).openConnection() as HttpURLConnection
+        return try {
+            conn.requestMethod = "POST"
+            conn.connectTimeout = 6000
+            conn.readTimeout = 15000
+            conn.doOutput = true
+            conn.setRequestProperty("Content-Type", "application/json; charset=utf-8")
+            val body = JSONObject().put("text", text).put("from", if (from == Lang.JA) "ja" else "ko")
+                .put("kind", if (photo) "photo" else "talk")
+            conn.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
+            if (conn.responseCode != 200) return null
+            val reply = conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+            JSONObject(reply).optString("text").trim().ifBlank { null }
+        } finally {
+            conn.disconnect()
+        }
+    }
+
+    /** Free on-device model: downloads once (needs internet once), then works offline. */
+    private suspend fun offline(text: String, from: Lang): String {
         val t = translator(from)
         t.downloadModelIfNeeded(DownloadConditions.Builder().build()).await()
-        return t.translate(text.trim()).await().trim()
+        return t.translate(text).await().trim()
     }
 
     suspend fun readJapanese(uri: Uri): String {
@@ -65,6 +106,8 @@ class Engine(context: Context) {
         tts.shutdown()
     }
 }
+
+private const val API_URL = "https://speak-japanese-say-it.lovable.app/api/translate"
 
 data class Saved(val id: Long, val from: Lang, val said: String, val result: String)
 
