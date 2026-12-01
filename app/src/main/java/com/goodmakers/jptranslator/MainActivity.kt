@@ -208,7 +208,7 @@ private fun QuickInterpret(engine: Engine, speak: (String, Lang) -> Unit, addSav
                 result = Saved(System.currentTimeMillis(), pending, said, out)
                 speak(out, pending.other)
             } catch (e: Exception) {
-                toast("번역하지 못했어요. 처음 한 번은 인터넷 연결이 필요해요.")
+                toast("번역하지 못했어요. 인터넷 연결을 확인해 주세요.")
             } finally { busy = false }
         }
     }, onError = toast)
@@ -268,7 +268,7 @@ private fun InterpretScreen(engine: Engine, speak: (String, Lang) -> Unit, addSa
                 results = listOf(r) + results
                 speak(out, from.other)
             } catch (e: Exception) {
-                toast("번역하지 못했어요. 처음 한 번은 인터넷 연결이 필요해요.")
+                toast("번역하지 못했어요. 인터넷 연결을 확인해 주세요.")
             } finally { busy = false }
         }
     }
@@ -292,7 +292,7 @@ private fun InterpretScreen(engine: Engine, speak: (String, Lang) -> Unit, addSa
             }
         }
         items(results, key = { it.id }) { ResultCard(it, speak, addSaved) }
-        item { Text("번역은 휴대폰 안에서 무료로 처리돼요. 처음 한 번만 언어 데이터를 내려받아요.", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        item { Text("AI 번역을 사용해요. 인터넷이 없을 때는 휴대폰 안 번역으로 자동 전환돼요.", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
     }
 }
 
@@ -309,7 +309,7 @@ private fun PhotoScreen(engine: Engine, speak: (String, Lang) -> Unit, toast: (S
             try {
                 val text = engine.readJapanese(uri)
                 if (text.isBlank()) toast("읽을 수 있는 일본어가 없어요. 글자가 선명하게 보이도록 다시 찍어 주세요.")
-                else { original = text; translated = engine.translate(text, Lang.JA) }
+                else { original = text; translated = engine.translate(text, Lang.JA, photo = true) }
             } catch (e: Exception) {
                 toast("사진을 번역하지 못했어요. 다시 시도해 주세요.")
             } finally { busy = false }
