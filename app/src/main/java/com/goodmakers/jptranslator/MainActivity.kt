@@ -7,6 +7,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.speech.RecognizerIntent
+import android.util.Base64
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -40,6 +41,8 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
 import kotlinx.coroutines.launch
 import java.io.File
+import org.json.JSONArray
+import org.json.JSONObject
 
 private val Green = Color(0xFF3FA75A)
 private val DarkGreen = Color(0xFF2E4B3C)
@@ -53,11 +56,13 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         engine = Engine(this)
         val store = SavedStore(this)
+        // Debug builds only: a "demo" extra fills screens for store screenshots.
+        val demo = if (BuildConfig.DEBUG) intent.getStringExtra("demo")?.let { runCatching { JSONObject(String(Base64.decode(it, Base64.DEFAULT), Charsets.UTF_8)) }.getOrNull() } else null
         setContent {
             val dark = isSystemInDarkTheme()
             val colors = if (dark) darkColorScheme(primary = Green, secondary = Yellow, background = Color(0xFF151A17), surface = Color(0xFF1E2421))
             else lightColorScheme(primary = Green, secondary = Yellow, background = Color(0xFFFBF8EF), surface = Color.White, onSurface = Color(0xFF252525))
-            MaterialTheme(colorScheme = colors) { App(engine, store) }
+            MaterialTheme(colorScheme = colors) { App(engine, store, demo) }
         }
     }
 
@@ -84,9 +89,9 @@ private fun rememberSpeech(onText: (String) -> Unit, onError: (String) -> Unit):
 }
 
 @Composable
-private fun App(engine: Engine, store: SavedStore) {
-    var tab by rememberSaveable { mutableIntStateOf(0) }
-    var saved by remember { mutableStateOf(store.load()) }
+private fun App(engine: Engine, store: SavedStore, demo: JSONObject? = null) {
+    var tab by rememberSaveable { mutableIntStateOf(demo?.optInt("tab") ?: 0) }
+    var saved by remember { mutableStateOf(demo?.optJSONArray("saved")?.let(::demoTurns) ?: store.load()) }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val toast: (String) -> Unit = { msg -> scope.launch { snackbar.showSnackbar(msg) } }
@@ -115,13 +120,19 @@ private fun App(engine: Engine, store: SavedStore) {
     ) { pad ->
         Box(Modifier.padding(pad).fillMaxSize()) {
             when (tab) {
-                0 -> TravelScreen(engine, speak, addSaved, toast)
-                1 -> InterpretScreen(engine, speak, addSaved, toast)
-                2 -> PhotoScreen(engine, speak, toast)
+                0 -> TravelScreen(engine, speak, addSaved, toast, demo)
+                1 -> InterpretScreen(engine, speak, addSaved, toast, demo)
+                2 -> PhotoScreen(engine, speak, toast, demo)
                 else -> SavedScreen(saved, speak) { id -> saved = saved.filterNot { it.id == id }; store.save(saved) }
             }
         }
     }
+}
+
+/** Demo rows: [from, said, result]. */
+private fun demoTurns(arr: JSONArray): List<Saved> = (0 until arr.length()).map { i ->
+    val r = arr.getJSONArray(i)
+    Saved(i.toLong() + 1, if (r.getString(0) == "ja") Lang.JA else Lang.KO, r.getString(1), r.getString(2))
 }
 
 /** Shows [ swappable ] words highlighted. */
@@ -143,9 +154,9 @@ private fun SpeakButton(label: String, onClick: () -> Unit) {
 }
 
 @Composable
-private fun TravelScreen(engine: Engine, speak: (String, Lang) -> Unit, addSaved: (Saved) -> Unit, toast: (String) -> Unit) {
-    var sit by rememberSaveable { mutableIntStateOf(0) }
-    var idx by rememberSaveable { mutableIntStateOf(0) }
+private fun TravelScreen(engine: Engine, speak: (String, Lang) -> Unit, addSaved: (Saved) -> Unit, toast: (String) -> Unit, demo: JSONObject? = null) {
+    var sit by rememberSaveable { mutableIntStateOf(demo?.optInt("sit") ?: 0) }
+    var idx by rememberSaveable { mutableIntStateOf(demo?.optInt("idx") ?: 0) }
     val situation = Phrases.all[sit]
     val phrase = situation.phrases[idx.coerceIn(0, situation.phrases.lastIndex)]
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -254,10 +265,10 @@ private fun ResultCard(r: Saved, speak: (String, Lang) -> Unit, addSaved: ((Save
 }
 
 @Composable
-private fun InterpretScreen(engine: Engine, speak: (String, Lang) -> Unit, addSaved: (Saved) -> Unit, toast: (String) -> Unit) {
-    var text by rememberSaveable { mutableStateOf("") }
+private fun InterpretScreen(engine: Engine, speak: (String, Lang) -> Unit, addSaved: (Saved) -> Unit, toast: (String) -> Unit, demo: JSONObject? = null) {
+    var text by rememberSaveable { mutableStateOf(demo?.optString("text") ?: "") }
     var busy by remember { mutableStateOf(false) }
-    var results by remember { mutableStateOf(listOf<Saved>()) }
+    var results by remember { mutableStateOf(demo?.optJSONArray("results")?.let(::demoTurns) ?: listOf()) }
     val scope = rememberCoroutineScope()
     val run: (String, Lang) -> Unit = { input, from ->
         if (input.isNotBlank() && !busy) scope.launch {
@@ -297,10 +308,10 @@ private fun InterpretScreen(engine: Engine, speak: (String, Lang) -> Unit, addSa
 }
 
 @Composable
-private fun PhotoScreen(engine: Engine, speak: (String, Lang) -> Unit, toast: (String) -> Unit) {
+private fun PhotoScreen(engine: Engine, speak: (String, Lang) -> Unit, toast: (String) -> Unit, demo: JSONObject? = null) {
     val context = androidx.compose.ui.platform.LocalContext.current
-    var original by remember { mutableStateOf("") }
-    var translated by remember { mutableStateOf("") }
+    var original by remember { mutableStateOf(demo?.optJSONArray("photo")?.optString(0) ?: "") }
+    var translated by remember { mutableStateOf(demo?.optJSONArray("photo")?.optString(1) ?: "") }
     var busy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val process: (Uri) -> Unit = { uri ->
