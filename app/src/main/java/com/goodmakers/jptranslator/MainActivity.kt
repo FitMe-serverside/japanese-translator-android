@@ -60,8 +60,11 @@ class MainActivity : ComponentActivity() {
         val demo = if (BuildConfig.DEBUG) intent.getStringExtra("demo")?.let { runCatching { JSONObject(String(Base64.decode(it, Base64.DEFAULT), Charsets.UTF_8)) }.getOrNull() } else null
         setContent {
             val dark = isSystemInDarkTheme()
-            val colors = if (dark) darkColorScheme(primary = Green, secondary = Yellow, background = Color(0xFF151A17), surface = Color(0xFF1E2421))
-            else lightColorScheme(primary = Green, secondary = Yellow, background = Color(0xFFFBF8EF), surface = Color.White, onSurface = Color(0xFF252525))
+            val colors = if (dark) darkColorScheme(primary = Green, secondary = Yellow, background = Color(0xFF151A17), surface = Color(0xFF1E2421),
+                secondaryContainer = Color(0xFF2E4B3C), surfaceContainer = Color(0xFF1E2421), surfaceContainerHigh = Color(0xFF242B27), surfaceContainerHighest = Color(0xFF29312C))
+            else lightColorScheme(primary = Green, secondary = DarkGreen, background = Color(0xFFFBF8EF), surface = Color.White, onSurface = Color(0xFF252525),
+                surfaceVariant = Color(0xFFEAF4EC), secondaryContainer = Color(0xFFD7EEDC), onSecondaryContainer = DarkGreen,
+                surfaceContainer = Color.White, surfaceContainerHigh = Color.White, surfaceContainerHighest = Color.White, surfaceContainerLow = Color(0xFFF6F3EA))
             MaterialTheme(colorScheme = colors) { App(engine, store, demo) }
         }
     }
