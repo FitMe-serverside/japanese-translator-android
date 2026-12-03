@@ -14,6 +14,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -31,6 +32,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -45,8 +51,45 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 private val Green = Color(0xFF3FA75A)
+private val Brand = Color(0xFF2F8A48)
+private val Deep = Color(0xFF1B4F2C)
 private val DarkGreen = Color(0xFF2E4B3C)
 private val Yellow = Color(0xFFFFC93C)
+
+/** Big-text typography: every Material text style a few sizes up so menus and buttons are easy to read. */
+private fun bigTypography(): Typography {
+    val b = Typography()
+    return Typography(
+        titleLarge = b.titleLarge.copy(fontSize = 27.sp, lineHeight = 34.sp, fontWeight = FontWeight.Black),
+        titleMedium = b.titleMedium.copy(fontSize = 20.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold),
+        titleSmall = b.titleSmall.copy(fontSize = 18.sp, lineHeight = 24.sp),
+        bodyLarge = b.bodyLarge.copy(fontSize = 19.sp, lineHeight = 27.sp),
+        bodyMedium = b.bodyMedium.copy(fontSize = 18.sp, lineHeight = 25.sp),
+        bodySmall = b.bodySmall.copy(fontSize = 16.sp, lineHeight = 22.sp),
+        labelLarge = b.labelLarge.copy(fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.Bold),
+        labelMedium = b.labelMedium.copy(fontSize = 17.sp, lineHeight = 22.sp),
+        labelSmall = b.labelSmall.copy(fontSize = 15.sp, lineHeight = 20.sp)
+    )
+}
+
+/** Simple stroke icons (no icon library needed). */
+private fun strokeIcon(name: String, vararg paths: String): ImageVector =
+    ImageVector.Builder(name = name, defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f).apply {
+        paths.forEach { d ->
+            addPath(pathData = addPathNodes(d), fill = null, stroke = SolidColor(Color.Black), strokeLineWidth = 2.2f,
+                strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round)
+        }
+    }.build()
+
+private val IcMic by lazy { strokeIcon("mic", "M9 6a3 3 0 0 1 6 0v5a3 3 0 0 1-6 0z", "M5 11a7 7 0 0 0 14 0", "M12 18v3") }
+private val IcChat by lazy { strokeIcon("chat", "M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z") }
+private val IcCamera by lazy { strokeIcon("camera", "M4 8h3l2-3h6l2 3h3v11H4z", "M15.5 13a3.5 3.5 0 1 1-7 0a3.5 3.5 0 1 1 7 0") }
+private val IcSaved by lazy { strokeIcon("saved", "M6 3h12v18l-6-4-6 4z") }
+private val IcSpeaker by lazy { strokeIcon("speaker", "M4 9h4l5-4v14l-5-4H4z", "M16.5 9a4 4 0 0 1 0 6") }
+private val IcGallery by lazy { strokeIcon("gallery", "M4 5h16v14H4z", "M4 16l5-5 4 4 3-3 4 4") }
+
+@Composable
+private fun labelColor() = if (isSystemInDarkTheme()) Color(0xFF7BD88F) else Color(0xFF2F6B40)
 
 class MainActivity : ComponentActivity() {
     private lateinit var engine: Engine
@@ -60,12 +103,12 @@ class MainActivity : ComponentActivity() {
         val demo = if (BuildConfig.DEBUG) intent.getStringExtra("demo")?.let { runCatching { JSONObject(String(Base64.decode(it, Base64.DEFAULT), Charsets.UTF_8)) }.getOrNull() } else null
         setContent {
             val dark = isSystemInDarkTheme()
-            val colors = if (dark) darkColorScheme(primary = Green, secondary = Yellow, background = Color(0xFF151A17), surface = Color(0xFF1E2421),
-                secondaryContainer = Color(0xFF2E4B3C), surfaceContainer = Color(0xFF1E2421), surfaceContainerHigh = Color(0xFF242B27), surfaceContainerHighest = Color(0xFF29312C))
-            else lightColorScheme(primary = Green, secondary = DarkGreen, background = Color(0xFFFBF8EF), surface = Color.White, onSurface = Color(0xFF252525),
-                surfaceVariant = Color(0xFFEAF4EC), secondaryContainer = Color(0xFFD7EEDC), onSecondaryContainer = DarkGreen,
-                surfaceContainer = Color.White, surfaceContainerHigh = Color.White, surfaceContainerHighest = Color.White, surfaceContainerLow = Color(0xFFF6F3EA))
-            MaterialTheme(colorScheme = colors) { App(engine, store, demo) }
+            val colors = if (dark) darkColorScheme(primary = Green, secondary = Yellow, background = Color(0xFF121714), surface = Color(0xFF1E2421),
+                secondaryContainer = Color(0xFF2E4B3C), surfaceContainer = Color(0xFF1A201C), surfaceContainerHigh = Color(0xFF242B27), surfaceContainerHighest = Color(0xFF29312C))
+            else lightColorScheme(primary = Brand, secondary = Deep, background = Color(0xFFEEF6EF), surface = Color.White, onSurface = Color(0xFF1A1F1C),
+                onSurfaceVariant = Color(0xFF3E4641), surfaceVariant = Color(0xFFE3EEE5), secondaryContainer = Color(0xFFE3F2E6), onSecondaryContainer = Deep,
+                surfaceContainer = Color.White, surfaceContainerHigh = Color.White, surfaceContainerHighest = Color.White, surfaceContainerLow = Color.White)
+            MaterialTheme(colorScheme = colors, typography = bigTypography()) { App(engine, store, demo) }
         }
     }
 
@@ -93,6 +136,7 @@ private fun rememberSpeech(onText: (String) -> Unit, onError: (String) -> Unit):
 
 @Composable
 private fun App(engine: Engine, store: SavedStore, demo: JSONObject? = null) {
+    // Tabs: 0 통역 (main), 1 여행 회화, 2 사진 번역, 3 저장
     var tab by rememberSaveable { mutableIntStateOf(demo?.optInt("tab") ?: 0) }
     var saved by remember { mutableStateOf(demo?.optJSONArray("saved")?.let(::demoTurns) ?: store.load()) }
     val snackbar = remember { SnackbarHostState() }
@@ -102,29 +146,42 @@ private fun App(engine: Engine, store: SavedStore, demo: JSONObject? = null) {
         if (!engine.speak(text, lang)) toast("음성 읽기를 쓰려면 휴대폰 설정에서 ${if (lang == Lang.JA) "일본어" else "한국어"} 음성 데이터를 설치해 주세요.")
     }
     val addSaved: (Saved) -> Unit = { s -> if (saved.none { it.id == s.id }) { saved = listOf(s) + saved; store.save(saved); toast("휴대폰에 저장했어요") } }
+    val dark = isSystemInDarkTheme()
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
-            CenterAlignedTopAppBar(title = {
-                Text(buildAnnotatedString {
-                    append("일본어 ")
-                    withStyle(SpanStyle(color = Green)) { append("번역 통역기") }
-                }, fontWeight = FontWeight.Bold)
-            })
+            CenterAlignedTopAppBar(
+                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(containerColor = MaterialTheme.colorScheme.background),
+                title = {
+                    Text(buildAnnotatedString {
+                        append("일본어 ")
+                        withStyle(SpanStyle(color = if (dark) Green else Brand)) { append("번역 통역기") }
+                    }, style = MaterialTheme.typography.titleLarge)
+                })
         },
         bottomBar = {
-            NavigationBar {
-                listOf("여행 회화" to "💬", "통역" to "🎙️", "사진 번역" to "📷", "저장" to "🔖").forEachIndexed { i, (label, icon) ->
-                    NavigationBarItem(selected = tab == i, onClick = { tab = i }, icon = { Text(icon, fontSize = 20.sp) }, label = { Text(label) })
+            NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 0.dp) {
+                listOf("통역" to IcMic, "여행 회화" to IcChat, "사진 번역" to IcCamera, "저장" to IcSaved).forEachIndexed { i, (label, icon) ->
+                    NavigationBarItem(
+                        selected = tab == i, onClick = { tab = i },
+                        icon = { Icon(icon, contentDescription = null, modifier = Modifier.size(28.dp)) },
+                        label = { Text(label, fontSize = 17.sp, fontWeight = if (tab == i) FontWeight.Black else FontWeight.Bold) },
+                        colors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = Color.White, indicatorColor = if (dark) DarkGreen else Brand,
+                            selectedTextColor = if (dark) Color(0xFF7BD88F) else Deep,
+                            unselectedIconColor = if (dark) Color(0xFFC9D6CD) else Color(0xFF3E4641),
+                            unselectedTextColor = if (dark) Color(0xFFC9D6CD) else Color(0xFF3E4641)
+                        )
+                    )
                 }
             }
         }
     ) { pad ->
         Box(Modifier.padding(pad).fillMaxSize()) {
             when (tab) {
-                0 -> TravelScreen(engine, speak, addSaved, toast, demo)
-                1 -> InterpretScreen(engine, speak, addSaved, toast, demo)
+                0 -> InterpretScreen(engine, speak, addSaved, toast, demo)
+                1 -> TravelScreen(engine, speak, addSaved, toast, demo)
                 2 -> PhotoScreen(engine, speak, toast, demo)
                 else -> SavedScreen(saved, speak) { id -> saved = saved.filterNot { it.id == id }; store.save(saved) }
             }
@@ -152,8 +209,23 @@ private fun SlotText(text: String, size: Int, bold: Boolean = false, color: Colo
 }
 
 @Composable
-private fun SpeakButton(label: String, onClick: () -> Unit) {
-    FilledTonalButton(onClick = onClick) { Text("🔊 $label") }
+private fun SpeakButton(label: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    FilledTonalButton(onClick = onClick, modifier = modifier.height(54.dp), shape = RoundedCornerShape(27.dp)) {
+        Icon(IcSpeaker, contentDescription = null, modifier = Modifier.size(22.dp))
+        Spacer(Modifier.width(6.dp))
+        Text(label, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+    }
+}
+
+@Composable
+private fun SaveButton(modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val dark = isSystemInDarkTheme()
+    Button(onClick = onClick, modifier = modifier.height(54.dp), shape = RoundedCornerShape(27.dp),
+        colors = ButtonDefaults.buttonColors(containerColor = if (dark) Color(0xFF4A3F1E) else Color(0xFFFFF1CC), contentColor = if (dark) Color(0xFFFFE08A) else Color(0xFF6B4A00))) {
+        Icon(IcSaved, contentDescription = null, modifier = Modifier.size(22.dp))
+        Spacer(Modifier.width(6.dp))
+        Text("저장", fontSize = 19.sp, fontWeight = FontWeight.Bold)
+    }
 }
 
 @Composable
@@ -162,45 +234,49 @@ private fun TravelScreen(engine: Engine, speak: (String, Lang) -> Unit, addSaved
     var idx by rememberSaveable { mutableIntStateOf(demo?.optInt("idx") ?: 0) }
     val situation = Phrases.all[sit]
     val phrase = situation.phrases[idx.coerceIn(0, situation.phrases.lastIndex)]
-    LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 itemsIndexed(Phrases.all) { i, s ->
-                    FilterChip(selected = i == sit, onClick = { sit = i; idx = 0 }, label = { Text(s.name) })
+                    FilterChip(selected = i == sit, onClick = { sit = i; idx = 0 }, modifier = Modifier.height(48.dp),
+                        label = { Text(s.name, fontSize = 18.sp, fontWeight = FontWeight.Bold) })
                 }
             }
         }
         item {
-            Card(shape = RoundedCornerShape(24.dp), modifier = Modifier.fillMaxWidth()) {
+            Card(shape = RoundedCornerShape(28.dp), modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(20.dp).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                    SlotText(phrase.ja, 30, bold = true)
+                    SlotText(phrase.ja, 31, bold = true)
                     Spacer(Modifier.height(8.dp))
-                    SlotText(phrase.ko, 16, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text("[ ] 안의 말은 이름·숫자·장소로 바꿔서 쓰세요", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Spacer(Modifier.height(8.dp))
-                    SpeakButton("일본어로 듣기") { speak(Phrases.strip(phrase.ja), Lang.JA) }
+                    SlotText(phrase.ko, 20, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("[ ] 안의 말은 이름·숫자·장소로 바꿔서 쓰세요", fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
                     Spacer(Modifier.height(12.dp))
-                    Column(Modifier.fillMaxWidth().background(Green.copy(alpha = 0.14f), RoundedCornerShape(16.dp)).padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("예상 대답", fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                        Text(phrase.replyJa, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
-                        Text(phrase.replyKo, fontSize = 14.sp, textAlign = TextAlign.Center)
-                        TextButton(onClick = { speak(phrase.replyJa, Lang.JA) }) { Text("🔊 일본어로 듣기") }
+                    SpeakButton("일본어로 듣기") { speak(Phrases.strip(phrase.ja), Lang.JA) }
+                    Spacer(Modifier.height(14.dp))
+                    Column(Modifier.fillMaxWidth().background(Green.copy(alpha = 0.14f), RoundedCornerShape(20.dp)).padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text("예상 대답", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = labelColor())
+                        Text(phrase.replyJa, fontSize = 24.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, lineHeight = 32.sp)
+                        Text(phrase.replyKo, fontSize = 18.sp, textAlign = TextAlign.Center)
+                        TextButton(onClick = { speak(phrase.replyJa, Lang.JA) }) {
+                            Icon(IcSpeaker, contentDescription = null, modifier = Modifier.size(22.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("일본어로 듣기", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                        }
                     }
                 }
             }
         }
-        item {
-            QuickInterpret(engine, speak, addSaved, toast)
-        }
-        item { Text("${situation.name} 자주 쓰는 질문 ${situation.phrases.size}", fontWeight = FontWeight.Bold, fontSize = 18.sp) }
+        item { QuickInterpret(engine, speak, addSaved, toast) }
+        item { Text("${situation.name} 자주 쓰는 질문 ${situation.phrases.size}", fontWeight = FontWeight.Bold, fontSize = 21.sp) }
         itemsIndexed(situation.phrases) { i, p ->
             Card(
                 modifier = Modifier.fillMaxWidth().clickable { idx = i },
-                colors = CardDefaults.cardColors(containerColor = if (i == idx) Green.copy(alpha = 0.16f) else MaterialTheme.colorScheme.surface)
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = if (i == idx) Green.copy(alpha = 0.18f) else MaterialTheme.colorScheme.surface)
             ) {
-                Column(Modifier.padding(12.dp)) {
-                    Text("${i + 1}. ${Phrases.strip(p.ja)}", fontWeight = FontWeight.Medium)
-                    Text(Phrases.strip(p.ko), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Column(Modifier.padding(16.dp)) {
+                    Text("${i + 1}. ${Phrases.strip(p.ja)}", fontWeight = FontWeight.Bold, fontSize = 19.sp, lineHeight = 27.sp)
+                    Text(Phrases.strip(p.ko), fontSize = 17.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
@@ -226,7 +302,7 @@ private fun QuickInterpret(engine: Engine, speak: (String, Lang) -> Unit, addSav
             } finally { busy = false }
         }
     }, onError = toast)
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         BigButtons(busy, { pending = Lang.KO; listen(Lang.KO) }, { pending = Lang.JA; listen(Lang.JA) }, voice = true)
         result?.let { ResultCard(it, speak, addSaved) }
     }
@@ -234,18 +310,19 @@ private fun QuickInterpret(engine: Engine, speak: (String, Lang) -> Unit, addSav
 
 @Composable
 private fun BigButtons(busy: Boolean, ko: () -> Unit, ja: () -> Unit, voice: Boolean) {
+    val h = if (voice) 84.dp else 64.dp
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Button(onClick = ko, enabled = !busy, modifier = Modifier.weight(1f).height(84.dp), shape = RoundedCornerShape(18.dp)) {
+        Button(onClick = ko, enabled = !busy, modifier = Modifier.weight(1f).height(h), shape = RoundedCornerShape(20.dp)) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("일본어로 통역", fontWeight = FontWeight.Bold)
-                Text(if (voice) "🎙️ 한국어로 말하기" else "한국어 → 일본어", fontSize = 12.sp)
+                Text("일본어로 통역", fontSize = 20.sp, fontWeight = FontWeight.Black)
+                if (voice) Text("한국어로 말하기", fontSize = 15.sp)
             }
         }
-        Button(onClick = ja, enabled = !busy, modifier = Modifier.weight(1f).height(84.dp), shape = RoundedCornerShape(18.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = DarkGreen, contentColor = Color.White)) {
+        Button(onClick = ja, enabled = !busy, modifier = Modifier.weight(1f).height(h), shape = RoundedCornerShape(20.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = Deep, contentColor = Color.White)) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("한국어로 통역", fontWeight = FontWeight.Bold)
-                Text(if (voice) "🎙️ 日本語で話す" else "일본어 → 한국어", fontSize = 12.sp)
+                Text("한국어로 통역", fontSize = 20.sp, fontWeight = FontWeight.Black)
+                if (voice) Text("日本語で話す", fontSize = 15.sp)
             }
         }
     }
@@ -254,19 +331,21 @@ private fun BigButtons(busy: Boolean, ko: () -> Unit, ja: () -> Unit, voice: Boo
 
 @Composable
 private fun ResultCard(r: Saved, speak: (String, Lang) -> Unit, addSaved: ((Saved) -> Unit)?) {
-    Card(shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
+    Card(shape = RoundedCornerShape(24.dp), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(18.dp)) {
-            Text(r.said, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(r.said, fontSize = 17.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(6.dp))
-            Text(r.result, fontSize = 30.sp, fontWeight = FontWeight.Bold, lineHeight = 40.sp)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                SpeakButton("다시 듣기") { speak(r.result, r.from.other) }
-                if (addSaved != null) OutlinedButton(onClick = { addSaved(r) }) { Text("🔖 저장") }
+            Text(r.result, fontSize = 28.sp, fontWeight = FontWeight.Bold, lineHeight = 38.sp)
+            Spacer(Modifier.height(10.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                SpeakButton("다시 듣기", Modifier.weight(1f)) { speak(r.result, r.from.other) }
+                if (addSaved != null) SaveButton(Modifier.weight(1f)) { addSaved(r) }
             }
         }
     }
 }
 
+/** Main screen (A3 design): one white card holds the input on top and the translation below. */
 @Composable
 private fun InterpretScreen(engine: Engine, speak: (String, Lang) -> Unit, addSaved: (Saved) -> Unit, toast: (String) -> Unit, demo: JSONObject? = null) {
     var text by rememberSaveable { mutableStateOf(demo?.optString("text") ?: "") }
@@ -274,7 +353,8 @@ private fun InterpretScreen(engine: Engine, speak: (String, Lang) -> Unit, addSa
     var results by remember { mutableStateOf(demo?.optJSONArray("results")?.let(::demoTurns) ?: listOf()) }
     val scope = rememberCoroutineScope()
     val run: (String, Lang) -> Unit = { input, from ->
-        if (input.isNotBlank() && !busy) scope.launch {
+        if (input.isBlank()) toast("통역할 말을 먼저 입력하거나 말해 주세요.")
+        else if (!busy) scope.launch {
             busy = true
             try {
                 val out = engine.translate(input, from)
@@ -288,25 +368,61 @@ private fun InterpretScreen(engine: Engine, speak: (String, Lang) -> Unit, addSa
     }
     var pending by remember { mutableStateOf(Lang.KO) }
     val listen = rememberSpeech(onText = { said -> text = said; run(said, pending) }, onError = toast)
-    LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    val last = results.firstOrNull()
+    LazyColumn(contentPadding = PaddingValues(start = 16.dp, top = 6.dp, end = 16.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item {
-            OutlinedTextField(
-                value = text, onValueChange = { if (it.length <= 500) text = it },
-                modifier = Modifier.fillMaxWidth().heightIn(min = 160.dp),
-                textStyle = LocalTextStyle.current.copy(fontSize = 24.sp),
-                placeholder = { Text("통역할 내용을 입력하세요") },
-                supportingText = { Text("${text.length} / 500") }
-            )
+            Card(shape = RoundedCornerShape(28.dp), modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)) {
+                Column(Modifier.padding(20.dp)) {
+                    Text("한국어 · 日本語", fontSize = 17.sp, fontWeight = FontWeight.Bold, color = labelColor())
+                    TextField(
+                        value = text, onValueChange = { if (it.length <= 500) text = it },
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 96.dp),
+                        textStyle = LocalTextStyle.current.copy(fontSize = 24.sp, lineHeight = 34.sp),
+                        placeholder = { Text("통역할 말을 입력하세요", fontSize = 22.sp) },
+                        colors = TextFieldDefaults.colors(
+                            focusedContainerColor = Color.Transparent, unfocusedContainerColor = Color.Transparent,
+                            focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent)
+                    )
+                    Text("${text.length} / 500", fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.align(Alignment.End))
+                    HorizontalDivider(Modifier.padding(vertical = 12.dp), thickness = 2.dp, color = MaterialTheme.colorScheme.surfaceVariant)
+                    Text(when (last?.from) { Lang.KO -> "일본어"; Lang.JA -> "한국어"; else -> "번역" }, fontSize = 17.sp, fontWeight = FontWeight.Bold, color = labelColor())
+                    Spacer(Modifier.height(6.dp))
+                    if (busy) LinearProgressIndicator(Modifier.fillMaxWidth().padding(vertical = 8.dp))
+                    if (last == null) {
+                        Text("아래 버튼을 누르면 여기에 번역이 나와요", fontSize = 19.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    } else {
+                        Text(last.result, fontSize = 31.sp, fontWeight = FontWeight.Bold, lineHeight = 42.sp)
+                        Spacer(Modifier.height(14.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            SpeakButton("다시 듣기", Modifier.weight(1f)) { speak(last.result, last.from.other) }
+                            SaveButton(Modifier.weight(1f)) { addSaved(last) }
+                        }
+                    }
+                }
+            }
         }
         item { BigButtons(busy, { run(text, Lang.KO) }, { run(text, Lang.JA) }, voice = false) }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedButton(onClick = { pending = Lang.KO; listen(Lang.KO) }, modifier = Modifier.weight(1f)) { Text("🎙️ 한국어로 말하기") }
-                OutlinedButton(onClick = { pending = Lang.JA; listen(Lang.JA) }, modifier = Modifier.weight(1f)) { Text("🎙️ 日本語で話す") }
+                listOf(Lang.KO to "한국어로 말하기", Lang.JA to "日本語で話す").forEach { (lang, label) ->
+                    OutlinedButton(onClick = { pending = lang; listen(lang) }, enabled = !busy,
+                        modifier = Modifier.weight(1f).height(58.dp), shape = RoundedCornerShape(29.dp),
+                        border = BorderStroke(2.dp, MaterialTheme.colorScheme.primary),
+                        contentPadding = PaddingValues(horizontal = 8.dp)) {
+                        Icon(IcMic, contentDescription = null, modifier = Modifier.size(22.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text(label, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                    }
+                }
             }
         }
-        items(results, key = { it.id }) { ResultCard(it, speak, addSaved) }
-        item { Text("AI 번역을 사용해요. 인터넷이 없을 때는 휴대폰 안 번역으로 자동 전환돼요.", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        if (results.size > 1) {
+            item { Text("이전 통역", fontSize = 20.sp, fontWeight = FontWeight.Bold) }
+            items(results.drop(1), key = { it.id }) { ResultCard(it, speak, addSaved) }
+        }
+        item { Text("AI 번역을 사용해요. 인터넷이 없을 때는 휴대폰 안 번역으로 자동 전환돼요.", fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
     }
 }
 
@@ -332,28 +448,38 @@ private fun PhotoScreen(engine: Engine, speak: (String, Lang) -> Unit, toast: (S
     var cameraUri by remember { mutableStateOf<Uri?>(null) }
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok -> if (ok) cameraUri?.let(process) }
     val gallery = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> uri?.let(process) }
-    Column(Modifier.padding(16.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("메뉴판·표지판·안내문을 찍으면 일본어를 한국어로 바꿔 드려요.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Column(Modifier.padding(16.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Text("메뉴판·표지판·안내문을 찍으면 일본어를 한국어로 바꿔 드려요.", fontSize = 19.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Button(onClick = {
                 val file = File(context.cacheDir, "photo.jpg")
                 val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
                 cameraUri = uri
                 camera.launch(uri)
-            }, enabled = !busy, modifier = Modifier.weight(1f).height(56.dp)) { Text("📷 사진 찍기") }
+            }, enabled = !busy, modifier = Modifier.weight(1f).height(64.dp), shape = RoundedCornerShape(20.dp)) {
+                Icon(IcCamera, contentDescription = null, modifier = Modifier.size(24.dp))
+                Spacer(Modifier.width(6.dp))
+                Text("사진 찍기", fontSize = 19.sp, fontWeight = FontWeight.Black)
+            }
             OutlinedButton(onClick = { gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
-                enabled = !busy, modifier = Modifier.weight(1f).height(56.dp)) { Text("🖼️ 사진 가져오기") }
+                enabled = !busy, modifier = Modifier.weight(1f).height(64.dp), shape = RoundedCornerShape(20.dp),
+                border = BorderStroke(2.dp, MaterialTheme.colorScheme.primary)) {
+                Icon(IcGallery, contentDescription = null, modifier = Modifier.size(24.dp))
+                Spacer(Modifier.width(6.dp))
+                Text("사진 가져오기", fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            }
         }
         if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
         if (original.isNotBlank()) {
-            Card(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(16.dp)) {
-                    Text("사진 속 문구", fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                    Text(original)
-                    HorizontalDivider(Modifier.padding(vertical = 12.dp))
-                    Text("한국어 번역", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Green)
-                    Text(translated, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
-                    SpeakButton("일본어 원문 듣기") { speak(original, Lang.JA) }
+            Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(28.dp)) {
+                Column(Modifier.padding(20.dp)) {
+                    Text("사진 속 문구", fontSize = 17.sp, fontWeight = FontWeight.Bold, color = labelColor())
+                    Text(original, fontSize = 20.sp, lineHeight = 28.sp)
+                    HorizontalDivider(Modifier.padding(vertical = 14.dp), thickness = 2.dp, color = MaterialTheme.colorScheme.surfaceVariant)
+                    Text("한국어 번역", fontSize = 17.sp, fontWeight = FontWeight.Bold, color = labelColor())
+                    Text(translated, fontSize = 25.sp, fontWeight = FontWeight.Bold, lineHeight = 34.sp)
+                    Spacer(Modifier.height(14.dp))
+                    SpeakButton("일본어 원문 듣기", Modifier.fillMaxWidth()) { speak(original, Lang.JA) }
                 }
             }
         }
@@ -364,18 +490,21 @@ private fun PhotoScreen(engine: Engine, speak: (String, Lang) -> Unit, toast: (S
 private fun SavedScreen(saved: List<Saved>, speak: (String, Lang) -> Unit, remove: (Long) -> Unit) {
     var confirm by remember { mutableStateOf<Saved?>(null) }
     if (saved.isEmpty()) {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text("저장한 문구가 없어요.\n통역 결과에서 🔖 저장을 눌러 보세요.", textAlign = TextAlign.Center) }
+        Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+            Text("저장한 문구가 없어요.\n통역 결과에서 저장을 눌러 보세요.", fontSize = 20.sp, lineHeight = 30.sp, textAlign = TextAlign.Center)
+        }
     } else {
-        LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             items(saved, key = { it.id }) { s ->
-                Card(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(16.dp)) {
-                        Text(s.said, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text(s.result, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+                Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp)) {
+                    Column(Modifier.padding(18.dp)) {
+                        Text(s.said, fontSize = 17.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(s.result, fontSize = 25.sp, fontWeight = FontWeight.Bold, lineHeight = 34.sp)
+                        Spacer(Modifier.height(10.dp))
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             SpeakButton("다시 듣기") { speak(s.result, s.from.other) }
                             Spacer(Modifier.weight(1f))
-                            TextButton(onClick = { confirm = s }) { Text("삭제") }
+                            TextButton(onClick = { confirm = s }, modifier = Modifier.height(54.dp)) { Text("삭제", fontSize = 18.sp, fontWeight = FontWeight.Bold) }
                         }
                     }
                 }
@@ -384,8 +513,8 @@ private fun SavedScreen(saved: List<Saved>, speak: (String, Lang) -> Unit, remov
     }
     confirm?.let { s ->
         AlertDialog(onDismissRequest = { confirm = null },
-            confirmButton = { TextButton(onClick = { remove(s.id); confirm = null }) { Text("삭제") } },
-            dismissButton = { TextButton(onClick = { confirm = null }) { Text("취소") } },
-            text = { Text("이 문구를 휴대폰에서 삭제할까요?") })
+            confirmButton = { TextButton(onClick = { remove(s.id); confirm = null }) { Text("삭제", fontSize = 18.sp) } },
+            dismissButton = { TextButton(onClick = { confirm = null }) { Text("취소", fontSize = 18.sp) } },
+            text = { Text("이 문구를 휴대폰에서 삭제할까요?", fontSize = 19.sp) })
     }
 }
