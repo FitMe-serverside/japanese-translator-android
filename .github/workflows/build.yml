@@ -37,8 +37,9 @@ jobs:
           cp app/build/outputs/apk/release/app-release-unsigned.apk unsigned.apk
           cp "$BT/lib/apksigner.jar" apksigner.jar
           cp app/build/outputs/apk/debug/app-debug.apk test-debug.apk
+          cp app/build/outputs/mapping/release/mapping.txt mapping.txt
           gh release delete build --yes --cleanup-tag || true
-          gh release create build unsigned.aab unsigned.apk apksigner.jar test-debug.apk --title "build $GITHUB_SHA" --notes "unsigned build"
+          gh release create build unsigned.aab unsigned.apk apksigner.jar test-debug.apk mapping.txt --title "build $GITHUB_SHA" --notes "unsigned build"
   screenshots:
     needs: build
     runs-on: ubuntu-latest
