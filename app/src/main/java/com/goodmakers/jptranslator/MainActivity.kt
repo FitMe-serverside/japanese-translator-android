@@ -11,7 +11,7 @@ import android.util.Base64
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
+import androidx.core.view.WindowCompat
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
@@ -96,7 +96,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        // Draw behind the system bars without the deprecated bar-color APIs (Android 15 does this by default).
+        WindowCompat.setDecorFitsSystemWindows(window, false)
         engine = Engine(this)
         val store = SavedStore(this)
         // Debug builds only: a "demo" extra fills screens for store screenshots.
