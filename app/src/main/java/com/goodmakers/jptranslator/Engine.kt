@@ -111,9 +111,9 @@ private const val API_URL = "https://speak-japanese-say-it.lovable.app/api/trans
 
 data class Saved(val id: Long, val from: Lang, val said: String, val result: String)
 
-/** Phrases the user saves stay only on this phone. */
-class SavedStore(context: Context) {
-    private val prefs = context.getSharedPreferences("saved", Context.MODE_PRIVATE)
+/** Saved phrases and the interpret chat history stay only on this phone. */
+class SavedStore(context: Context, name: String = "saved") {
+    private val prefs = context.getSharedPreferences(name, Context.MODE_PRIVATE)
 
     fun load(): List<Saved> = try {
         val arr = JSONArray(prefs.getString("items", "[]"))
